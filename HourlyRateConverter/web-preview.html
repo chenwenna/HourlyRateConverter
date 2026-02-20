@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>时薪转换器 - App预览</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .phone-container {
+            width: 375px;
+            height: 812px;
+            background: #000;
+            border-radius: 40px;
+            padding: 12px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .phone {
+            width: 100%;
+            height: 100%;
+            background: #F2F2F7;
+            border-radius: 32px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .notch {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: 30px;
+            background: #000;
+            border-radius: 0 0 20px 20px;
+            z-index: 100;
+        }
+
+        .status-bar {
+            height: 44px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            font-size: 14px;
+            font-weight: 600;
+            background: #F2F2F7;
+            color: #000;
+        }
+
+        .app-content {
+            height: calc(100% - 44px - 83px);
+            overflow-y: auto;
+            background: #F2F2F7;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .tab-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 83px;
+            background: #F2F2F7;
+            border-top: 0.5px solid #C6C6C8;
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            padding-top: 8px;
+            border-radius: 0 0 32px 32px;
+        }
+
+        .tab-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            color: #8E8E93;
+            transition: color 0.2s;
+        }
+
+        .tab-item.active {
+            color: #007AFF;
+        }
+
+        .tab-icon {
+            font-size: 24px;
+        }
+
+        .tab-label {
+            font-size: 10px;
+            font-weight: 500;
+        }
+
+        .home-indicator {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 134px;
+            height: 5px;
+            background: #000;
+            border-radius: 3px;
+        }
+
+        /* 首页样式 */
+        .header {
+            padding: 20px;
+            background: #F2F2F7;
+        }
+
+        .hourly-rate {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .hourly-rate h1 {
+            font-size: 32px;
+            font-weight: 600;
+            color: #000;
+        }
+
+        .hourly-rate p {
+            font-size: 16px;
+            color: #8E8E93;
+            margin-top: 4px;
+        }
+
+        .scene-list {
+            padding: 0 16px;
+        }
+
+        .section-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #8E8E93;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .scene-card {
+            background: #FFFFFF;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .scene-card:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .scene-icon {
+            width: 56px;
+            height: 56px;
+            background: #E3F2FD;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+
+        .scene-info {
+            flex: 1;
+        }
+
+        .scene-name {
+            font-size: 17px;
+            font-weight: 600;
+            color: #000;
+            margin-bottom: 4px;
+        }
+
+        .scene-mode {
+            font-size: 14px;
+            color: #8E8E93;
+        }
+
+        .chevron {
+            font-size: 16px;
+            color: #C7C7CC;
+        }
+
+        /* 计时页面 */
+        .timer-page {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            background: #F2F2F7;
+        }
+
+        .timer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            background: #F2F2F7;
+        }
+
+        .header-btn {
+            font-size: 16px;
+            font-weight: 600;
+            color: #007AFF;
+            cursor: pointer;
+            padding: 4px 8px;
+        }
+
+        .timer-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            gap: 24px;
+        }
+
+        .timer-display {
+            font-size: 64px;
+            font-weight: 700;
+            color: #000;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 2px;
+        }
+
+        .cost-display {
+            text-align: center;
+            padding: 32px;
+            background: #FFFFFF;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .cost-label {
+            font-size: 14px;
+            color: #8E8E93;
+            margin-bottom: 8px;
+        }
+
+        .cost-value {
+            font-size: 48px;
+            font-weight: 700;
+            color: #FF9500;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .comparison-phrases {
+            background: #FFFFFF;
+            border-radius: 12px;
+            padding: 20px;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .comparison-title {
+            font-size: 17px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .phrase-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 0;
+            font-size: 15px;
+            color: #000;
+        }
+
+        .check-icon {
+            color: #34C759;
+            font-size: 20px;
+        }
+
+        .timer-controls {
+            padding: 16px;
+            display: flex;
+            gap: 12px;
+            background: #FFFFFF;
+            border-top: 0.5px solid #C6C6C8;
+        }
+
+        .control-btn {
+            flex: 1;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .control-btn:hover {
+            opacity: 0.8;
+        }
+
+        .btn-pause {
+            background: #FF9500;
+            color: #FFF;
+        }
+
+        .btn-resume {
+            background: #34C759;
+            color: #FFF;
+        }
+
+        .btn-stop {
+            background: #007AFF;
+            color: #FFF;
+        }
+
+        /* 统计页面 */
+        .stats-page {
+            padding: 16px;
+        }
+
+        .period-picker {
+            background: #E5E5EA;
+            border-radius: 9px;
+            padding: 2px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 2px;
+        }
+
+        .period-item {
+            flex: 1;
+            text-align: center;
+            padding: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #8E8E93;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .period-item.active {
+            background: #FFFFFF;
+            color: #000;
+        }
+
+        .overview-card {
+            background: #FFFFFF;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .overview-title {
+            font-size: 17px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 12px;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #8E8E93;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #000;
+        }
+
+        .stat-value.orange {
+            color: #FF9500;
+        }
+
+        .history-section {
+            background: #FFFFFF;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .history-title {
+            font-size: 17px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .view-all {
+            font-size: 13px;
+            color: #007AFF;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #8E8E93;
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .empty-text {
+            font-size: 15px;
+        }
+
+        /* 设置页面 */
+        .settings-page {
+            background: #F2F2F7;
+        }
+
+        .settings-list {
+            background: #FFFFFF;
+            border-radius: 10px;
+            margin: 16px;
+            overflow: hidden;
+        }
+
+        .settings-section {
+            padding: 12px 16px 4px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #8E8E93;
+            text-transform: uppercase;
+        }
+
+        .settings-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background: #FFFFFF;
+            border-bottom: 0.5px solid #C6C6C8;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .settings-item:hover {
+            background: #F2F2F7;
+        }
+
+        .settings-item:last-child {
+            border-bottom: none;
+        }
+
+        .settings-icon {
+            font-size: 22px;
+        }
+
+        .settings-label {
+            flex: 1;
+            font-size: 17px;
+        }
+
+        .settings-chevron {
+            font-size: 16px;
+            color: #C7C7CC;
+        }
+
+        .hourly-rate-card {
+            background: #FFFFFF;
+            border-radius: 10px;
+            margin: 16px;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .current-rate {
+            font-size: 40px;
+            font-weight: 700;
+            color: #000;
+            margin-bottom: 8px;
+        }
+
+        .rate-label {
+            font-size: 13px;
+            color: #8E8E93;
+        }
+
+        /* 预览标题 */
+        .preview-title {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,255,255,0.95);
+            padding: 12px 24px;
+            border-radius: 24px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #667eea;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1000;
+            text-align: center;
+        }
+
+        .preview-nav {
+            position: fixed;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 1000;
+        }
+
+        .preview-nav-btn {
+            background: rgba(255,255,255,0.95);
+            border: none;
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transition: transform 0.2s;
+        }
+
+        .preview-nav-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .page-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            color: #FFF;
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="preview-title">
+        📱 时薪转换器 App 预览<br>
+        <small style="font-size: 12px; font-weight: normal; margin-top: 4px;">点击下方按钮或使用右侧箭头切换页面</small>
+    </div>
+
+    <div class="preview-nav">
+        <button class="preview-nav-btn" onclick="prevPage()">←</button>
+        <button class="preview-nav-btn" onclick="nextPage()">→</button>
+    </div>
+
+    <div class="phone-container">
+        <div class="notch"></div>
+        <div class="phone">
+            <div class="status-bar">
+                <span>9:41</span>
+                <span>📶 🔋</span>
+            </div>
+
+            <!-- 首页 -->
+            <div class="app-content">
+                <div class="page active" id="page-home">
+                    <div class="header">
+                        <div class="hourly-rate">
+                            <p>当前时薪</p>
+                            <h1>¥ 100.00 /小时</h1>
+                        </div>
+                    </div>
+
+                    <div class="scene-list">
+                        <p class="section-title">选择要计算的场景</p>
+
+                        <div class="scene-card" onclick="showTimer('刷短视频')">
+                            <div class="scene-icon">📱</div>
+                            <div class="scene-info">
+                                <div class="scene-name">刷短视频</div>
+                                <div class="scene-mode">实时计时</div>
+                            </div>
+                            <div class="chevron">›</div>
+                        </div>
+
+                        <div class="scene-card" onclick="showTimer('等人')">
+                            <div class="scene-icon">⏰</div>
+                            <div class="scene-info">
+                                <div class="scene-name">等人</div>
+                                <div class="scene-mode">实时计时</div>
+                            </div>
+                            <div class="chevron">›</div>
+                        </div>
+
+                        <div class="scene-card" onclick="showTimer('购物')">
+                            <div class="scene-icon">🛒</div>
+                            <div class="scene-info">
+                                <div class="scene-name">购物</div>
+                                <div class="scene-mode">实时计时</div>
+                            </div>
+                            <div class="chevron">›</div>
+                        </div>
+
+                        <div class="scene-card" onclick="showTimer('工作')">
+                            <div class="scene-icon">💼</div>
+                            <div class="scene-info">
+                                <div class="scene-name">工作</div>
+                                <div class="scene-mode">实时计时</div>
+                            </div>
+                            <div class="chevron">›</div>
+                        </div>
+
+                        <div class="scene-card" onclick="showTimer('学习')">
+                            <div class="scene-icon">📚</div>
+                            <div class="scene-info">
+                                <div class="scene-name">学习</div>
+                                <div class="scene-mode">实时计时</div>
+                            </div>
+                            <div class="chevron">›</div>
+                        </div>
+
+                        <div class="scene-card" onclick="showTimer('运动')">
+                            <div class="scene-icon">🏃</div>
+                            <div class="scene-info">
+                                <div class="scene-name">运动</div>
+                                <div class="scene-mode">实时计时</div>
+                            </div>
+                            <div class="chevron">›</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 计时页面 -->
+                <div class="page" id="page-timer">
+                    <div class="timer-page">
+                        <div class="timer-header">
+                            <span class="header-btn" onclick="goHome()">✕</span>
+                            <span style="font-size: 17px; font-weight: 600;">📱 刷短视频</span>
+                            <span class="header-btn">暂停</span>
+                        </div>
+
+                        <div class="timer-content">
+                            <div class="timer-display">01:23:45</div>
+
+                            <div class="cost-display">
+                                <div class="cost-label">时间成本</div>
+                                <div class="cost-value">¥ 138.30</div>
+                            </div>
+
+                            <div class="comparison-phrases">
+                                <div class="comparison-title">这段时间可以...</div>
+                                <div class="phrase-item">
+                                    <span class="check-icon">✓</span>
+                                    <span>买3杯奶茶 🥤</span>
+                                </div>
+                                <div class="phrase-item">
+                                    <span class="check-icon">✓</span>
+                                    <span>看半部电影 🎬</span>
+                                </div>
+                                <div class="phrase-item">
+                                    <span class="check-icon">✓</span>
+                                    <span>完成1个任务 💼</span>
+                                </div>
+                                <div class="phrase-item">
+                                    <span class="check-icon">✓</span>
+                                    <span>赚回一顿饭 🍽️</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="timer-controls">
+                            <button class="control-btn btn-pause">暂停</button>
+                            <button class="control-btn btn-stop">停止</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 统计页面 -->
+                <div class="page" id="page-stats">
+                    <div class="stats-page">
+                        <div class="period-picker">
+                            <div class="period-item active">今日</div>
+                            <div class="period-item">本周</div>
+                            <div class="period-item">本月</div>
+                            <div class="period-item">本年</div>
+                            <div class="period-item">全部</div>
+                        </div>
+
+                        <div class="overview-card">
+                            <div class="overview-title">📊 今日概览</div>
+                            <div class="stats-grid">
+                                <div class="stat-item">
+                                    <div class="stat-label">总耗时</div>
+                                    <div class="stat-value">5h 32m</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-label">总成本</div>
+                                    <div class="stat-value orange">¥ 553.30</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-label">场景数</div>
+                                    <div class="stat-value">5</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-label">记录数</div>
+                                    <div class="stat-value">8</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="history-section">
+                            <div class="history-title">
+                                <span>历史记录</span>
+                                <span class="view-all">查看全部</span>
+                            </div>
+                            <div class="empty-state">
+                                <div class="empty-icon">⏰</div>
+                                <div class="empty-text">暂无记录</div>
+                                <div style="font-size: 13px; margin-top: 4px;">开始计时后会显示记录</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 设置页面 -->
+                <div class="page" id="page-settings">
+                    <div class="settings-page">
+                        <div class="hourly-rate-card">
+                            <div class="current-rate">¥ 100.00</div>
+                            <div class="rate-label">当前时薪 /小时</div>
+                        </div>
+
+                        <div class="settings-section">核心设置</div>
+                        <div class="settings-list">
+                            <div class="settings-item">
+                                <span class="settings-icon">💰</span>
+                                <span class="settings-label">时薪设置</span>
+                                <span class="settings-chevron">›</span>
+                            </div>
+                            <div class="settings-item">
+                                <span class="settings-icon">📝</span>
+                                <span class="settings-label">场景管理</span>
+                                <span class="settings-chevron">›</span>
+                            </div>
+                        </div>
+
+                        <div class="settings-section">提醒</div>
+                        <div class="settings-list">
+                            <div class="settings-item">
+                                <span class="settings-icon">🔔</span>
+                                <span class="settings-label">提醒设置</span>
+                                <span class="settings-chevron">›</span>
+                            </div>
+                        </div>
+
+                        <div class="settings-section">外观</div>
+                        <div class="settings-list">
+                            <div class="settings-item">
+                                <span class="settings-icon">🎨</span>
+                                <span class="settings-label">外观设置</span>
+                                <span class="settings-chevron">›</span>
+                            </div>
+                        </div>
+
+                        <div class="settings-section">数据</div>
+                        <div class="settings-list">
+                            <div class="settings-item">
+                                <span class="settings-icon">💾</span>
+                                <span class="settings-label">数据管理</span>
+                                <span class="settings-chevron">›</span>
+                            </div>
+                        </div>
+
+                        <div class="settings-section">其他</div>
+                        <div class="settings-list">
+                            <div class="settings-item">
+                                <span class="settings-icon">ℹ️</span>
+                                <span class="settings-label">关于</span>
+                                <span class="settings-chevron">›</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="page-indicator" id="pageIndicator">首页</div>
+            </div>
+
+            <!-- Tab Bar -->
+            <div class="tab-bar">
+                <div class="tab-item active" onclick="switchTab('home')">
+                    <span class="tab-icon">⏱️</span>
+                    <span class="tab-label">计时</span>
+                </div>
+                <div class="tab-item" onclick="switchTab('stats')">
+                    <span class="tab-icon">📊</span>
+                    <span class="tab-label">统计</span>
+                </div>
+                <div class="tab-item" onclick="switchTab('settings')">
+                    <span class="tab-icon">⚙️</span>
+                    <span class="tab-label">设置</span>
+                </div>
+                <div class="home-indicator"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPage = 'home';
+        const pages = ['home', 'timer', 'stats', 'settings'];
+        const pageNames = {
+            'home': '首页',
+            'timer': '计时',
+            'stats': '统计',
+            'settings': '设置'
+        };
+
+        function switchTab(tab) {
+            // 更新tab样式
+            document.querySelectorAll('.tab-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+
+            // 显示对应页面
+            pages.forEach(page => {
+                document.getElementById('page-' + page).classList.remove('active');
+            });
+            document.getElementById('page-' + tab).classList.add('active');
+
+            currentPage = tab;
+            document.getElementById('pageIndicator').textContent = pageNames[tab];
+        }
+
+        function showTimer(sceneName) {
+            pages.forEach(page => {
+                document.getElementById('page-' + page).classList.remove('active');
+            });
+            document.getElementById('page-timer').classList.add('active');
+            currentPage = 'timer';
+            document.getElementById('pageIndicator').textContent = '计时';
+        }
+
+        function goHome() {
+            switchTab('home');
+            document.querySelectorAll('.tab-item')[0].classList.add('active');
+        }
+
+        function nextPage() {
+            const currentIndex = pages.indexOf(currentPage);
+            const nextIndex = (currentIndex + 1) % pages.length;
+            switchTab(pages[nextIndex]);
+        }
+
+        function prevPage() {
+            const currentIndex = pages.indexOf(currentPage);
+            const prevIndex = (currentIndex - 1 + pages.length) % pages.length;
+            switchTab(pages[prevIndex]);
+        }
+
+        // 键盘导航
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+                nextPage();
+            } else if (e.key === 'ArrowLeft') {
+                prevPage();
+            }
+        });
+    </script>
+</body>
+</html>
